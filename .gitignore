@@ -1,0 +1,27 @@
+# Python
+*.pyc
+__pycache__/
+*.pyi
+venv/
+.env
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+*.tar.gz
+package-lock-lock.json
+
+# Docker
+.dockerignore
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Office
+Thumbs.db

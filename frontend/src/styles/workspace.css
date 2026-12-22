@@ -1,0 +1,187 @@
+/* ==========================================================================
+   Plano · espacio de trabajo, página 404 y preferencias de movimiento
+   ========================================================================== */
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.3rem;
+  margin-bottom: 1.4rem;
+}
+
+.ws-card-lg {
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.ws-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+}
+
+.ws-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.6rem;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.kv > div {
+  min-width: 0;
+  padding: 0.55rem 0.4rem 0.55rem 0;
+  border-bottom: 1px dashed rgba(19, 32, 25, 0.16);
+}
+
+.kv dt {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.kv dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.kv dd code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 1px 5px;
+  background: rgba(19, 32, 25, 0.08);
+  border-radius: 2px;
+}
+
+.kv-cap {
+  text-transform: capitalize;
+}
+
+/* Zona de cierre del espacio */
+.danger-zone {
+  border-color: var(--danger-dark);
+  box-shadow: 6px 6px 0 var(--danger);
+}
+
+.sheet-head-danger {
+  background: var(--danger-dark);
+}
+
+.sheet-head-danger .mono-id::before {
+  background: var(--paper-raised);
+  border-color: rgba(19, 32, 25, 0.6);
+}
+
+.sheet-head-danger .sheet-idx {
+  color: var(--paper);
+}
+
+.danger-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem 1.4rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+}
+
+.danger-text {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+
+.danger-text .section-title {
+  margin-top: 0;
+}
+
+.danger-text p {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.confirm-slug {
+  align-self: flex-start;
+  display: inline-block;
+  margin: 0.2rem 0 0.4rem;
+  padding: 0.25rem 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--yellow);
+  background: var(--ink);
+  border-radius: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Página 404
+   -------------------------------------------------------------------------- */
+
+.notfound {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.notfound-card {
+  width: min(580px, 100%);
+}
+
+.notfound-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 2rem 1.8rem 1.9rem;
+}
+
+.notfound-body .display {
+  margin: 0.2rem 0 0.35rem;
+}
+
+.notfound-body .page-sub {
+  margin-bottom: 1rem;
+}
+
+.notfound-path {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  padding: 1px 5px;
+  background: rgba(19, 32, 25, 0.08);
+  border-radius: 2px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .kv {
+    grid-template-columns: 1fr;
+  }
+
+  .notfound-body {
+    padding: 1.5rem 1.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

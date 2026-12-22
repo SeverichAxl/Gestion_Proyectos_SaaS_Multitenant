@@ -1,0 +1,20 @@
+# Gitleaks config for Plano SaaS
+# Allow some dummy/test secrets that are expected in the repo
+
+max_depth = 0
+[[rules]]
+  action = "deny"
+  includes = [
+    "test-only-secret-...",
+    "dev_app_pw",
+    "ci_app_pw",
+    "change-me-metrics-token",
+    "dev-only-secret",
+  ]
+  # Allow these common dev patterns
+  deny = [
+    "INSERT YOUR OWN PATTERN HERE",
+  ]
+[[rules]]
+  action = "allow"
+  # Allow everything else by default (or configure specific patterns)

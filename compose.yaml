@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: saas
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d saas"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    build: .
+    command: sh -c "alembic upgrade head && python scripts/provision_roles.py"
+    environment:
+      MIGRATION_DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/saas
+      APP_DB_PASSWORD: dev_app_pw
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      ENV: dev
+      DATABASE_URL: postgresql+psycopg://app_runtime:dev_app_pw@db:5432/saas
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET_CURRENT: dev-only-secret-change-me-0123456789abcdef
+      APP_ORIGIN: http://localhost:8000
+      APP_HOST: localhost
+      COOKIE_SECURE: "false"
+      REFRESH_COOKIE_NAME: rt
+      EMAIL_PROVIDER: console
+      DOCS_ENABLED: "true"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata: {}

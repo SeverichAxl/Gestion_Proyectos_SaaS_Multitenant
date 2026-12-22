@@ -1,0 +1,19 @@
+# SaaS B2B multi-tenant - dependencias backend (pinneadas en requirements.lock)
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg[binary]
+alembic
+pydantic
+pydantic-settings
+email-validator
+PyJWT
+argon2-cffi
+redis
+structlog
+prometheus-client
+
+# Testing / lint
+pytest
+httpx
+ruff
