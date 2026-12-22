@@ -19,7 +19,7 @@ os.environ.setdefault("METRICS_TOKEN", "test-metrics-token")
 os.environ.setdefault("EMAIL_PROVIDER", "console")
 os.environ.setdefault("LOG_LEVEL", "WARNING")
 
-import psycopg  # noqa: E402
+import psycopg2  # noqa: E402 - psycopg 2 binary (libpq no necesario en modo python)
 import pytest  # noqa: E402
 import redis as redis_lib  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -33,14 +33,26 @@ SETTINGS = get_settings()
 STRONG_PASSWORD = "Correct-Horse-Battery-9!"
 
 
-def _psycopg_url(url: str) -> str:
-    return url.replace("postgresql+psycopg://", "postgresql://").replace("postgresql+psycopg2://", "postgresql://")
+# ---------------------------------------------------------------------------
+# Helper de URL: quita el driver psycopg2+ o psycopg+ para que psycopg2.connect
+# funcione sin modificar usuario/contraseña/host/BD.
+# ---------------------------------------------------------------------------
 
+def _psycopg_url(url: str) -> str:
+    """Convierte postgresql+psycopg2://... o postgresql+psycopg://... a postgresql://...
+    para que psycopg2.connect() lo acepte directamente."""
+    return url.replace("postgresql+psycopg2://", "postgresql://") \
+        .replace("postgresql+psycopg://", "postgresql://")
+
+
+# ---------------------------------------------------------------------------
+# Fixtures y helpers
+# ---------------------------------------------------------------------------
 
 @pytest.fixture(autouse=True)
 def _clean_state():
     """Limpia tablas y Redis antes de cada test. Los tests usan la BD ya migrada."""
-    with psycopg.connect(_psycopg_url(SETTINGS.MIGRATION_DATABASE_URL or ""), autocommit=True) as conn:
+    with psycopg2.connect(_psycopg_url(SETTINGS.MIGRATION_DATABASE_URL or ""), autocommit=True) as conn:
         with conn.cursor() as cur:
             cur.execute(
                 "TRUNCATE TABLE audit_log, refresh_tokens, tasks, projects, invitations, "
@@ -63,7 +75,7 @@ class RecordingEmailSender:
         self.sent.append({"to": to, "accept_url": accept_url, "tenant_name": tenant_name})
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture()
 def sent_emails(monkeypatch) -> RecordingEmailSender:
     sender = RecordingEmailSender()
     monkeypatch.setattr(invitations_router, "email_sender", sender)
