@@ -1,20 +1,35 @@
 # Gitleaks config for Plano SaaS
-# Allow some dummy/test secrets that are expected in the repo
+# Only check for actual secret patterns; allow common dev patterns
 
-max_depth = 0
+# Default action: deny on matches
 [[rules]]
   action = "deny"
-  includes = [
+  # Patterns that are allowed in the repo (test secrets, dev patterns)
+  permit = [
     "test-only-secret-...",
     "dev_app_pw",
-    "ci_app_pw",
     "change-me-metrics-token",
+    "ci_app_pw",
     "dev-only-secret",
   ]
-  # Allow these common dev patterns
+  # General patterns to detect real secrets
   deny = [
-    "INSERT YOUR OWN PATTERN HERE",
+    # API keys / tokens
+    "AKIA[A-Z0-9]{16}",  # AWS Access Key
+    "[sS]ecret[[:space:]]*=[\"']?[\"'][A-Za-z0-9_\\-]{16,}[\"']?",  # generic secrets
+    # Passwords
+    "(?i)(password|passwd|pwd|passphrase)\\s*=[\"']?([^\"'][A-Za-z0-9_\\-]{8,})[\"']?",
+    # JWT secrets
+    "jwt\\s*secret\\s*=|jwt\\s*key\\s*=",
+    # Database URLs with passwords (but allow localhost dev patterns)
+    "postgresql+?psycopg://[^:@/:]+:[^:@/@]+@",
+    # Environment files with real secrets
+    ".env[^']*=[^=]{8,}" unless "test-only" in it,
   ]
-[[rules]]
-  action = "allow"
-  # Allow everything else by default (or configure specific patterns)
+  # Ignore specific files
+  paths-ignore = [
+    ".gitleaks.toml",
+    "requirements.lock",
+    "package-lock.json",
+  ]
+```

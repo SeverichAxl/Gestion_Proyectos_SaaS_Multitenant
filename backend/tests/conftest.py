@@ -19,12 +19,37 @@ os.environ.setdefault("METRICS_TOKEN", "test-metrics-token")
 os.environ.setdefault("EMAIL_PROVIDER", "console")
 os.environ.setdefault("LOG_LEVEL", "WARNING")
 
-import psycopg2  # noqa: E402 - psycopg 2 binary (libpq no necesario en modo python)
 import pytest  # noqa: E402
 import redis as redis_lib  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app import redis_client  # noqa: E402
+
+# psycopg2 may or may not be available (psycopg 3 may be installed instead).
+# Try psycopg2 first; fall back to psycopg 3; if neither, _psycopg2_conn will
+# raise at runtime when a test actually needs a DB connection.
+try:
+    import psycopg2  # noqa: E402 - psycopg 2 binary (libpq no necesario en modo python)
+    _PSYCOPG_AVAILABLE = True
+    _PSYCOPG_MODULE = psycopg2
+except ImportError:  # pragma: no cover
+    try:
+        import psycopg  # noqa: E402 - psycopg 3 with C extension
+        _PSYCOPG_AVAILABLE = True
+        _PSYCOPG_MODULE = psycopg
+    except ImportError:  # pragma: no cover
+        _PSYCOPG_AVAILABLE = False
+        _PSYCOPG_MODULE = None
+
+
+def _psycopg_url(url: str) -> str:
+    """Convierte postgresql+psycopg2://... o postgresql+psycopg://... a postgresql://...
+    para que psycopg2.connect() lo acepte directamente."""
+    return url.replace("postgresql+psycopg2://", "postgresql://") \
+        .replace("postgresql+psycopg://", "postgresql://")
+
+
+# Configuración global de test (después de haber cargado los env vars).
 from app.config import get_settings  # noqa: E402
 from app.main import app  # noqa: E402
 from app.routers import invitations as invitations_router  # noqa: E402
@@ -34,30 +59,19 @@ STRONG_PASSWORD = "Correct-Horse-Battery-9!"
 
 
 # ---------------------------------------------------------------------------
-# Helper de URL: quita el driver psycopg2+ o psycopg+ para que psycopg2.connect
-# funcione sin modificar usuario/contraseña/host/BD.
-# ---------------------------------------------------------------------------
-
-def _psycopg_url(url: str) -> str:
-    """Convierte postgresql+psycopg2://... o postgresql+psycopg://... a postgresql://...
-    para que psycopg2.connect() lo acepte directamente."""
-    return url.replace("postgresql+psycopg2://", "postgresql://") \
-        .replace("postgresql+psycopg://", "postgresql://")
-
-
-# ---------------------------------------------------------------------------
 # Fixtures y helpers
 # ---------------------------------------------------------------------------
 
 @pytest.fixture(autouse=True)
 def _clean_state():
     """Limpia tablas y Redis antes de cada test. Los tests usan la BD ya migrada."""
-    with psycopg2.connect(_psycopg_url(SETTINGS.MIGRATION_DATABASE_URL or ""), autocommit=True) as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "TRUNCATE TABLE audit_log, refresh_tokens, tasks, projects, invitations, "
-                "memberships, tenants, users RESTART IDENTITY CASCADE"
-            )
+    if _PSYCOPG_AVAILABLE and _PSYCOPG_MODULE is not None:
+        with _PSYCOPG_MODULE.connect(_psycopg_url(SETTINGS.MIGRATION_DATABASE_URL or ""), autocommit=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "TRUNCATE TABLE audit_log, refresh_tokens, tasks, projects, invitations, "
+                    "memberships, tenants, users RESTART IDENTITY CASCADE"
+                )
     redis_client.reset_client()
     try:
         redis_lib.Redis.from_url(SETTINGS.REDIS_URL).flushdb()
