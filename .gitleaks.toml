@@ -16,11 +16,12 @@
   deny = [
     # API keys / tokens
     "AKIA[A-Z0-9]{16}",  # AWS Access Key
-    "[sS]ecret[[:space:]]*=[\"']?[\"'][A-Za-z0-9_\\-]{16,}[\"']?",  # generic secrets
+    "[sS]ecret[[:space:]]*=[\"'][\"'][A-Za-z0-9_\\-]{16,}[\"'\"],  # generic secrets
     # Passwords
-    "(?i)(password|passwd|pwd|passphrase)\\s*=[\"']?([^\"'][A-Za-z0-9_\\-]{8,})[\"']?",
+    "(?i)(password|passwd|pwd|passphrase)\\s*=[\"'][\"'][A-Za-z0-9_\\-]{8,}[\"'\"],  # generic passwords
     # JWT secrets
-    "jwt\\s*secret\\s*=|jwt\\s*key\\s*=",
+    "jwt\\s*secret\\s*=",
+    "jwt\\s*key\\s*=",
     # Database URLs with passwords (but allow localhost dev patterns)
     "postgresql+?psycopg://[^:@/:]+:[^:@/@]+@",
     # Environment files with real secrets
@@ -32,4 +33,3 @@
     "requirements.lock",
     "package-lock.json",
   ]
-```

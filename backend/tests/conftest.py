@@ -2,45 +2,25 @@
 from __future__ import annotations
 
 import os
+import sys
 from urllib.parse import parse_qs, urlparse
 
-# Entorno de test por defecto (CI o docker compose local en puertos 5433/6379).
-os.environ.setdefault("ENV", "test")
-os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://app_runtime:dev_app_pw@localhost:5433/saas")
-os.environ.setdefault("MIGRATION_DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5433/saas")
-os.environ.setdefault("APP_DB_PASSWORD", "dev_app_pw")
-os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
-os.environ.setdefault("JWT_SECRET_CURRENT", "test-only-secret-0123456789abcdef0123456789abcdef")
-os.environ.setdefault("COOKIE_SECURE", "false")
-os.environ.setdefault("DOCS_ENABLED", "false")
-os.environ.setdefault("APP_ORIGIN", "http://localhost:8000")
-os.environ.setdefault("APP_HOST", "localhost,127.0.0.1,testserver")
-os.environ.setdefault("METRICS_TOKEN", "test-metrics-token")
-os.environ.setdefault("EMAIL_PROVIDER", "console")
-os.environ.setdefault("LOG_LEVEL", "WARNING")
+# Ensure the backend package is importable when CI runs from repo root
+_backend_dir = os.path.join(os.path.dirname(__file__), "..")
+if _backend_dir not in sys.path:
+    sys.path.insert(0, _backend_dir)
 
+import psycopg2  # noqa: E402 - psycopg 2 binary (libpq no necesario en modo python)
 import pytest  # noqa: E402
 import redis as redis_lib  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import redis_client  # noqa: E402
+from app import redis_client  # noqa: E402 - imported after path fix
 
-# psycopg2 may or may not be available (psycopg 3 may be installed instead).
-# Try psycopg2 first; fall back to psycopg 3; if neither, _psycopg2_conn will
-# raise at runtime when a test actually needs a DB connection.
-try:
-    import psycopg2  # noqa: E402 - psycopg 2 binary (libpq no necesario en modo python)
-    _PSYCOPG_AVAILABLE = True
-    _PSYCOPG_MODULE = psycopg2
-except ImportError:  # pragma: no cover
-    try:
-        import psycopg  # noqa: E402 - psycopg 3 with C extension
-        _PSYCOPG_AVAILABLE = True
-        _PSYCOPG_MODULE = psycopg
-    except ImportError:  # pragma: no cover
-        _PSYCOPG_AVAILABLE = False
-        _PSYCOPG_MODULE = None
-
+# ---------------------------------------------------------------------------
+# Helper de URL: quita el driver psycopg2+ o psycopg+ para que psycopg2.connect
+# funcione sin modificar usuario/contraseña/host/BD.
+# ---------------------------------------------------------------------------
 
 def _psycopg_url(url: str) -> str:
     """Convierte postgresql+psycopg2://... o postgresql+psycopg://... a postgresql://...
@@ -65,13 +45,12 @@ STRONG_PASSWORD = "Correct-Horse-Battery-9!"
 @pytest.fixture(autouse=True)
 def _clean_state():
     """Limpia tablas y Redis antes de cada test. Los tests usan la BD ya migrada."""
-    if _PSYCOPG_AVAILABLE and _PSYCOPG_MODULE is not None:
-        with _PSYCOPG_MODULE.connect(_psycopg_url(SETTINGS.MIGRATION_DATABASE_URL or ""), autocommit=True) as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "TRUNCATE TABLE audit_log, refresh_tokens, tasks, projects, invitations, "
-                    "memberships, tenants, users RESTART IDENTITY CASCADE"
-                )
+    with psycopg2.connect(_psycopg_url(SETTINGS.MIGRATION_DATABASE_URL or ""), autocommit=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "TRUNCATE TABLE audit_log, refresh_tokens, tasks, projects, invitations, "
+                "memberships, tenants, users RESTART IDENTITY CASCADE"
+            )
     redis_client.reset_client()
     try:
         redis_lib.Redis.from_url(SETTINGS.REDIS_URL).flushdb()
