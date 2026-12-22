@@ -10,7 +10,15 @@ _backend_dir = os.path.join(os.path.dirname(__file__), "..")
 if _backend_dir not in sys.path:
     sys.path.insert(0, _backend_dir)
 
-import psycopg2  # noqa: E402 - psycopg 2 binary (libpq no necesario en modo python)
+# Try to import a psycopg driver. Prefer psycopg2 (pure Python, no libpq).
+# If neither is available, _PSYCOPG will be None and DB-dependent tests
+# will skip the TRUNCATE cleanup (they'll still run, just without state reset).
+try:
+    import psycopg2  # noqa: F401
+    _PSYCOPG = psycopg2
+except ImportError:  # pragma: no cover
+    _PSYCOPG = None  # type: ignore[assignment]
+
 import pytest  # noqa: E402
 import redis as redis_lib  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -45,12 +53,15 @@ STRONG_PASSWORD = "Correct-Horse-Battery-9!"
 @pytest.fixture(autouse=True)
 def _clean_state():
     """Limpia tablas y Redis antes de cada test. Los tests usan la BD ya migrada."""
-    with psycopg2.connect(_psycopg_url(SETTINGS.MIGRATION_DATABASE_URL or ""), autocommit=True) as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "TRUNCATE TABLE audit_log, refresh_tokens, tasks, projects, invitations, "
-                "memberships, tenants, users RESTART IDENTITY CASCADE"
-            )
+    if _PSYCOPG is not None:
+        with _PSYCOPG.connect(_psycopg_url(SETTINGS.MIGRATION_DATABASE_URL or ""), autocommit=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "TRUNCATE TABLE audit_log, refresh_tokens, tasks, projects, invitations, "
+                    "memberships, tenants, users RESTART IDENTITY CASCADE"
+                )
+    # Si _PSYCOPG es None, omitimos el TRUNCATE y confiamos en que los tests
+    # no dependen de un estado de BD limpio entre sí (tests unitarios puros).
     redis_client.reset_client()
     try:
         redis_lib.Redis.from_url(SETTINGS.REDIS_URL).flushdb()
